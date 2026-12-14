@@ -32,6 +32,8 @@ function dong(id, label, o, parent) {
     var r = el('div', 'row'), x = {};
     if (o.loai) { x.v = sel(o.loai, o.ph || '-- chọn việc --'); r.appendChild(x.v); }
     x.nam = sel(NAM.concat(['không nhớ']), o.phnam || '-- năm --'); r.appendChild(x.nam);
+    if (o.thang) { x.thang = sel(so(1, 12), 'tháng dương lịch (nếu nhớ)'); r.appendChild(x.thang); }
+    x.ex = (o.ex || []).map(function (e) { var k = sel(e.opts, e.ph); r.appendChild(k); return k; });
     if (o.nam2) { x.nam2 = sel(NAM.concat(['đến nay', 'không nhớ']), '-- đến năm --'); r.appendChild(x.nam2); }
     if (o.chu) { x.chu = el('input'); x.chu.type = 'text'; x.chu.placeholder = o.chu; r.appendChild(x.chu); }
     var b = el('button', '', 'Xóa'); b.type = 'button'; b.onclick = function () { box.removeChild(r); rows.splice(rows.indexOf(x), 1); }; r.appendChild(b);
@@ -39,7 +41,7 @@ function dong(id, label, o, parent) {
   }
   var t = el('button', '', '+ Thêm dòng'); t.type = 'button'; t.onclick = them; c.appendChild(t); them();
   D[id] = function () {
-    return rows.map(function (x) { return { v: x.v ? x.v.value : '', nam: x.nam.value, nam2: x.nam2 ? x.nam2.value : '', chu: x.chu ? x.chu.value.trim() : '' }; })
+    return rows.map(function (x) { var y = { v: x.v ? x.v.value : '', nam: x.nam.value, nam2: x.nam2 ? x.nam2.value : '', chu: x.chu ? x.chu.value.trim() : x.ex.map(function (k) { return k.value; }).filter(String).join(', ') }; if (x.thang) y.thang = x.thang.value; return y; })
       .filter(function (y) { return y.v || y.nam || y.chu; });
   };
   return c;
@@ -80,13 +82,11 @@ sec('II. Cha mẹ và nhà thời nhỏ');
 dong('sukien_nho', 'Việc đã xảy ra với cha mẹ', { loai: ['Cha mất', 'Mẹ mất', 'Cha mẹ ly thân', 'Cha mẹ ly hôn', 'Cha hoặc mẹ đi xa nhiều năm (trước 18 tuổi)', 'Được người khác nuôi (trước 18 tuổi)'] });
 tick('khong_co_sukien', '', ['Không có việc nào ở trên']);
 chon('chame', 'Quan hệ giữa cha và mẹ', ['Êm ấm', 'Hay mâu thuẫn', 'Không biết']);
-chon('kinhte', 'Vài năm sau khi anh/chị sinh, kinh tế trong nhà', ['Khá lên', 'Như cũ', 'Sa sút', 'Không biết']);
+chon('kinhte', 'Vài năm sau khi BẠN ra đời, kinh tế gia đình nhìn chung thế nào?', ['Khá lên', 'Như cũ', 'Sa sút', 'Không biết']);
 
 sec('III. Anh chị em');
-chon('so_ace', 'Số anh chị em, tính cả mình', so(1, 12));
-chon('thu_may', 'Mình là con thứ mấy', so(1, 12));
-tick('khac_chame', 'Anh chị em khác cha hoặc khác mẹ', ['Có anh chị em cùng cha khác mẹ', 'Có anh chị em cùng mẹ khác cha', 'Không có']);
-tick('ace_xa', 'Anh chị em sống xa', ['Có người sống ở tỉnh khác', 'Có người sống ở nước ngoài', 'Không có ai']);
+tick('con_mot', '', ['Tôi là con một']);
+dong('ace', 'Anh chị em của bạn (không kê chính mình)', { loai: ['Anh trai', 'Chị gái', 'Em trai', 'Em gái'], ph: '-- anh/chị/em --', phnam: '-- năm sinh --', ex: [{ ph: '-- cha mẹ --', opts: ['Cùng cha mẹ', 'Cùng cha khác mẹ', 'Cùng mẹ khác cha'] }, { ph: '-- đang sống ở --', opts: ['Cùng tỉnh', 'Tỉnh khác', 'Nước ngoài', 'Đã mất'] }], note: 'Mỗi người một dòng, kể cả người đã mất. Là con một thì đánh dấu ô ở trên.' });
 
 sec('IV. Học hành');
 chon('trinhdo', 'Trình độ cao nhất khi bắt đầu đi làm', ['Chưa tốt nghiệp phổ thông', 'Tốt nghiệp phổ thông', 'Trung cấp, nghề', 'Cao đẳng', 'Đại học', 'Trên đại học']);
@@ -98,7 +98,6 @@ chon('nghe', 'Nghề hiện tại', ['Cơ quan, đơn vị nhà nước', 'Công
 dong('viec_moc', 'Các mốc công việc', { loai: ['Bắt đầu đi làm', 'Lên chức', 'Chuyển ngang', 'Xuống chức', 'Đổi nơi làm', 'Đổi nghề', 'Mất việc', 'Giai đoạn rất khó khăn'] });
 
 sec('VI. Tình cảm và hôn nhân');
-chon('so_tinh', 'Số mối tình nghiêm túc (tính cả người đang yêu hoặc đã cưới)', ['0', '1', '2', '3', '4 trở lên']);
 var tt = chon('tinhtrang', 'Tình trạng hiện nay', ['Độc thân, chưa từng kết hôn', 'Đang có vợ hoặc chồng', 'Ly thân', 'Ly hôn', 'Góa', 'Đã tái hôn'], true);
 var vc = el('div'); vc.hidden = true; m.appendChild(vc);
 dong('honnhan_moc', 'Các mốc hôn nhân', { loai: ['Kết hôn', 'Ly thân', 'Ly hôn', 'Vợ hoặc chồng mất'] }, vc);
@@ -115,13 +114,13 @@ chon('nuocngoai', 'Số lần ra nước ngoài', ['Chưa lần nào', '1 lần'
 chon('giupdo', 'Khi sống xa nhà, được người giúp đỡ', ['Nhiều', 'Bình thường', 'Ít', 'Chưa từng sống xa nhà']);
 
 sec('IX. Nhà đất và tiền bạc');
-dong('nhadat_tien', 'Các mốc nhà đất, tiền bạc', { loai: ['Mua nhà đất', 'Xây nhà', 'Bán nhà đất', 'Được khoản tiền lớn', 'Mất tiền lớn', 'Nợ nần'] });
+dong('nhadat_tien', 'Các mốc nhà đất, tiền bạc', { loai: ['Mua nhà đất', 'Xây nhà', 'Bán nhà đất', 'Được khoản tiền lớn', 'Mất tiền lớn', 'Nợ nần'], note: 'Nhà đất chỉ ghi tài sản của mình, của gia đình mình. Mua đi bán lại để kinh doanh thì không kê. Không nhớ năm thì chọn "không nhớ".' });
 
-sec('X. Sức khỏe (tự nguyện)');
+sec('X. Sức khỏe');
 dong('suckhoe', 'Các mốc sức khỏe', { loai: ['Phẫu thuật', 'Tai nạn đáng kể', 'Ốm phải điều trị dài', 'Khó có con', 'Mất con'], note: 'Không cần ghi tên bệnh. Không muốn trả lời thì để trống.' });
 
 sec('XI. Tổng kết');
-dong('nam_nho', 'Ba năm đáng nhớ nhất', { chu: 'Năm đó có việc gì', note: 'Mỗi năm một dòng, viết ngắn.' });
+dong('nam_nho', 'Ba năm đáng nhớ nhất', { thang: true, chu: 'Năm đó có việc gì', note: 'Mỗi năm một dòng, viết ngắn. Nhớ tháng xảy ra thì càng tốt.' });
 chon('daxem', 'Trước đây đã xem tử vi chưa', ['Chưa', 'Vài lần', 'Tự tìm hiểu nhiều']);
 text('sao_menh', 'Nếu biết, cung Mệnh của mình có sao gì?', false);
 tick('muonluan', 'Muốn luận kỹ mảng nào', ['Công việc', 'Hôn nhân', 'Tiền bạc', 'Con cái', 'Nhà đất', 'Khác']);
@@ -131,6 +130,11 @@ m.appendChild(loi); m.appendChild(gui);
 gui.onclick = function () {
   var d = {}, k; for (k in D) d[k] = D[k]();
   if (d.chacgio !== 'Chưa chắc chắn') d.khoanggio = '';
+  var ace = d.ace, mot = d.con_mot.length > 0;
+  if (mot && ace.length) { loi.textContent = 'Mục III: đã đánh dấu con một thì không kê anh chị em.'; return; }
+  var du = ace.every(function (y) { return y.v; });
+  d.so_ace = mot ? '1' : (ace.length && du ? String(ace.length + 1) : '');
+  d.thu_may = mot ? '1' : (ace.length && du ? String(1 + ace.filter(function (y) { return y.v === 'Anh trai' || y.v === 'Chị gái'; }).length) : '');
   if (vc.hidden) { d.honnhan_moc = []; d.vochong = []; d.tinhcam = ''; }
   var thieu = BB.filter(function (b) { return !d[b.id]; });
   if (thieu.length) { loi.textContent = 'Còn thiếu: ' + thieu.map(function (b) { return b.name; }).join(', '); thieu[0].c.scrollIntoView({ behavior: 'smooth' }); return; }
