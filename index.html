@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Khảo sát tử vi</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f1eef8;margin:0;padding:10px;color:#222;font-size:16px}
+main{max-width:640px;margin:auto}
+.card{background:#fff;border-radius:8px;padding:14px;margin-bottom:10px}
+h1{margin:0 0 8px;font-size:24px} h2{background:#5b3fb5;color:#fff;font-size:17px;padding:10px 12px;border-radius:8px;margin:18px 0 10px}
+label.q{display:block;font-weight:bold;margin-bottom:8px} .opt{display:block;margin:6px 0}
+input[type=text],textarea,select{font-size:16px;padding:8px;border:1px solid #bbb;border-radius:6px;box-sizing:border-box;max-width:100%}
+input[type=text],textarea{width:100%}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center}
+button{font-size:16px;padding:8px 14px;border-radius:6px;border:1px solid #5b3fb5;background:#fff;color:#5b3fb5;cursor:pointer}
+#gui{background:#5b3fb5;color:#fff;width:100%;padding:13px}
+.note{color:#666;font-size:14px;margin:-4px 0 8px} #loi{color:#b00020;margin:8px 0}
+</style></head><body><main id="m"></main>
+<script>
+var m = document.getElementById('m'), D = {}, BB = [];
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function card(label, note, parent) { var c = el('div', 'card'); if (label) c.appendChild(el('label', 'q', label)); if (note) c.appendChild(el('div', 'note', note)); (parent || m).appendChild(c); return c; }
+function sec(t, parent) { (parent || m).appendChild(el('h2', '', t)); }
+function sel(opts, ph) { var s = el('select'); s.appendChild(new Option(ph || '-- chọn --', '')); opts.forEach(function (o) { s.appendChild(new Option(o, o)); }); return s; }
+function so(a, b) { var r = [], i; if (a <= b) { for (i = a; i <= b; i++) r.push(String(i)); } else { for (i = a; i >= b; i--) r.push(String(i)); } return r; }
+var NAM = so(new Date().getFullYear(), 1940);
+function need(id, name, c) { BB.push({ id: id, name: name, c: c }); }
+function text(id, label, req, note, parent) { var c = card(label + (req ? ' *' : ''), note, parent), i = el('input'); i.type = 'text'; c.appendChild(i); D[id] = function () { return i.value.trim(); }; if (req) need(id, label, c); return c; }
+function chon(id, label, opts, req, note, parent) { var c = card(label + (req ? ' *' : ''), note, parent), s = sel(opts); c.appendChild(s); D[id] = function () { return s.value; }; if (req) need(id, label, c); c.s = s; return c; }
+function tick(id, label, opts, parent, note) { var c = card(label, note, parent), bs = []; opts.forEach(function (o) { var l = el('label', 'opt'), b = el('input'); b.type = 'checkbox'; b.value = o; l.appendChild(b); l.appendChild(document.createTextNode(' ' + o)); c.appendChild(l); bs.push(b); }); D[id] = function () { return bs.filter(function (b) { return b.checked; }).map(function (b) { return b.value; }); }; return c; }
+function dong(id, label, o, parent) {
+  var c = card(label, o.note || 'Mỗi việc một dòng. Không nhớ năm thì chọn "không nhớ". Không có thì để trống.', parent), box = el('div'), rows = [];
+  c.appendChild(box);
+  function them() {
+    var r = el('div', 'row'), x = {};
+    if (o.loai) { x.v = sel(o.loai, o.ph || '-- chọn việc --'); r.appendChild(x.v); }
+    x.nam = sel(NAM.concat(['không nhớ']), o.phnam || '-- năm --'); r.appendChild(x.nam);
+    if (o.nam2) { x.nam2 = sel(NAM.concat(['đến nay', 'không nhớ']), '-- đến năm --'); r.appendChild(x.nam2); }
+    if (o.chu) { x.chu = el('input'); x.chu.type = 'text'; x.chu.placeholder = o.chu; r.appendChild(x.chu); }
+    var b = el('button', '', 'Xóa'); b.type = 'button'; b.onclick = function () { box.removeChild(r); rows.splice(rows.indexOf(x), 1); }; r.appendChild(b);
+    box.appendChild(r); rows.push(x);
+  }
+  var t = el('button', '', '+ Thêm dòng'); t.type = 'button'; t.onclick = them; c.appendChild(t); them();
+  D[id] = function () {
+    return rows.map(function (x) { return { v: x.v ? x.v.value : '', nam: x.nam.value, nam2: x.nam2 ? x.nam2.value : '', chu: x.chu ? x.chu.value.trim() : '' }; })
+      .filter(function (y) { return y.v || y.nam || y.chu; });
+  };
+  return c;
+}
+
+var h = card(); h.appendChild(el('h1', '', 'Khảo sát tử vi'));
+h.appendChild(el('div', '', 'Khảo sát để xây dựng dữ liệu tử vi. Không cần tên thật, mọi thông tin đều được bảo mật.'));
+var dy = card(), l = el('label', 'opt'), cb = el('input'); cb.type = 'checkbox'; l.appendChild(cb);
+l.appendChild(document.createTextNode(' Tôi đủ 18 tuổi và đồng ý cho dùng thông tin này để xây dựng dữ liệu tử vi và viết bản luận *')); dy.appendChild(l);
+D.dongy = function () { return cb.checked ? 'Đồng ý' : ''; }; need('dongy', 'Ô đồng ý', dy);
+
+sec('I. Liên hệ và ngày giờ sinh');
+text('bietdanh', 'Biệt danh', true);
+text('lienhe', 'Số Zalo, email hoặc Facebook', true, 'Chỉ cần một trong ba, để gửi bản luận.');
+(function () {
+  var c = card('Ngày sinh (dương lịch) *'), r = el('div', 'row');
+  var d = sel(so(1, 31), 'ngày'), t = sel(so(1, 12), 'tháng'), n = sel(NAM, 'năm');
+  [d, t, n].forEach(function (s) { r.appendChild(s); }); c.appendChild(r);
+  D.ngaysinh = function () {
+    if (!d.value || !t.value || !n.value) return '';
+    var x = new Date(+n.value, +t.value - 1, +d.value);
+    return x.getDate() === +d.value ? d.value + '/' + t.value + '/' + n.value : '';
+  };
+  need('ngaysinh', 'Ngày sinh (đủ ngày, tháng, năm và có thật)', c);
+  var c2 = card('Giờ sinh *', 'Theo đồng hồ 24 giờ. Ví dụ 7 giờ tối là 19 giờ.'), r2 = el('div', 'row');
+  var g = sel(so(0, 23), 'giờ'), p = sel(so(0, 59), 'phút');
+  r2.appendChild(g); r2.appendChild(p); c2.appendChild(r2);
+  D.giosinh = function () { return g.value === '' ? '' : g.value + ' giờ ' + (p.value === '' ? '(không rõ phút)' : p.value + ' phút'); };
+  need('giosinh', 'Giờ sinh', c2);
+})();
+var cg = chon('chacgio', 'Giờ sinh này', ['Chắc chắn', 'Chưa chắc chắn'], true);
+var kg = text('khoanggio', 'Nếu chưa chắc, giờ có thể trong khoảng nào?', false, 'Ví dụ: từ 17 giờ đến 20 giờ'); kg.hidden = true;
+cg.s.onchange = function () { kg.hidden = cg.s.value !== 'Chưa chắc chắn'; };
+chon('gioitinh', 'Giới tính', ['Nam', 'Nữ'], true);
+text('noisinh', 'Tỉnh nơi sinh', true);
+
+sec('II. Cha mẹ và nhà thời nhỏ');
+dong('sukien_nho', 'Việc đã xảy ra với cha mẹ', { loai: ['Cha mất', 'Mẹ mất', 'Cha mẹ ly thân', 'Cha mẹ ly hôn', 'Cha hoặc mẹ đi xa nhiều năm (trước 18 tuổi)', 'Được người khác nuôi (trước 18 tuổi)'] });
+tick('khong_co_sukien', '', ['Không có việc nào ở trên']);
+chon('chame', 'Quan hệ giữa cha và mẹ', ['Êm ấm', 'Hay mâu thuẫn', 'Không biết']);
+chon('kinhte', 'Vài năm sau khi anh/chị sinh, kinh tế trong nhà', ['Khá lên', 'Như cũ', 'Sa sút', 'Không biết']);
+
+sec('III. Anh chị em');
+chon('so_ace', 'Số anh chị em, tính cả mình', so(1, 12));
+chon('thu_may', 'Mình là con thứ mấy', so(1, 12));
+tick('khac_chame', 'Anh chị em khác cha hoặc khác mẹ', ['Có anh chị em cùng cha khác mẹ', 'Có anh chị em cùng mẹ khác cha', 'Không có']);
+tick('ace_xa', 'Anh chị em sống xa', ['Có người sống ở tỉnh khác', 'Có người sống ở nước ngoài', 'Không có ai']);
+
+sec('IV. Học hành');
+chon('trinhdo', 'Trình độ cao nhất khi bắt đầu đi làm', ['Chưa tốt nghiệp phổ thông', 'Tốt nghiệp phổ thông', 'Trung cấp, nghề', 'Cao đẳng', 'Đại học', 'Trên đại học']);
+chon('nam_hocxong', 'Năm học xong', NAM);
+dong('hoc_moc', 'Việc học có trắc trở', { loai: ['Gián đoạn', 'Bỏ dở', 'Thi lại', 'Đổi ngành'] });
+
+sec('V. Công việc');
+chon('nghe', 'Nghề hiện tại', ['Cơ quan, đơn vị nhà nước', 'Công ty tư nhân', 'Tự kinh doanh', 'Nghề tự do', 'Nông nghiệp', 'Lực lượng vũ trang', 'Khác']);
+dong('viec_moc', 'Các mốc công việc', { loai: ['Bắt đầu đi làm', 'Lên chức', 'Chuyển ngang', 'Xuống chức', 'Đổi nơi làm', 'Đổi nghề', 'Mất việc', 'Giai đoạn rất khó khăn'] });
+
+sec('VI. Tình cảm và hôn nhân');
+chon('so_tinh', 'Số mối tình nghiêm túc (tính cả người đang yêu hoặc đã cưới)', ['0', '1', '2', '3', '4 trở lên']);
+var tt = chon('tinhtrang', 'Tình trạng hiện nay', ['Độc thân, chưa từng kết hôn', 'Đang có vợ hoặc chồng', 'Ly thân', 'Ly hôn', 'Góa', 'Đã tái hôn'], true);
+var vc = el('div'); vc.hidden = true; m.appendChild(vc);
+dong('honnhan_moc', 'Các mốc hôn nhân', { loai: ['Kết hôn', 'Ly thân', 'Ly hôn', 'Vợ hoặc chồng mất'] }, vc);
+tick('vochong', 'Về vợ/chồng (người đầu tiên)', ['Từng kết hôn trước đó', 'Hai người không làm lễ cưới', 'Sống xa quê gốc', 'Không ý nào đúng'], vc);
+chon('tinhcam', 'Tình cảm từ sau cưới', ['Ấm hơn', 'Như cũ', 'Nhạt đi'], false, null, vc);
+tt.s.onchange = function () { vc.hidden = !tt.s.value || tt.s.value.indexOf('Độc thân') === 0; };
+
+sec('VII. Con cái');
+dong('con', 'Các con, theo thứ tự', { loai: ['Con trai', 'Con gái'], ph: '-- trai/gái --', phnam: '-- năm sinh --', note: 'Mỗi con một dòng. Chưa có con thì để trống.' });
+
+sec('VIII. Đi xa');
+dong('dixa', 'Những lần sống xa quê từ 1 năm trở lên', { loai: ['Ở tỉnh khác', 'Ở nước ngoài'], ph: '-- ở đâu --', phnam: '-- từ năm --', nam2: true });
+chon('nuocngoai', 'Số lần ra nước ngoài', ['Chưa lần nào', '1 lần', 'Từ 2 lần']);
+chon('giupdo', 'Khi sống xa nhà, được người giúp đỡ', ['Nhiều', 'Bình thường', 'Ít', 'Chưa từng sống xa nhà']);
+
+sec('IX. Nhà đất và tiền bạc');
+dong('nhadat_tien', 'Các mốc nhà đất, tiền bạc', { loai: ['Mua nhà đất', 'Xây nhà', 'Bán nhà đất', 'Được khoản tiền lớn', 'Mất tiền lớn', 'Nợ nần'] });
+
+sec('X. Sức khỏe (tự nguyện)');
+dong('suckhoe', 'Các mốc sức khỏe', { loai: ['Phẫu thuật', 'Tai nạn đáng kể', 'Ốm phải điều trị dài', 'Khó có con', 'Mất con'], note: 'Không cần ghi tên bệnh. Không muốn trả lời thì để trống.' });
+
+sec('XI. Tổng kết');
+dong('nam_nho', 'Ba năm đáng nhớ nhất', { chu: 'Năm đó có việc gì', note: 'Mỗi năm một dòng, viết ngắn.' });
+chon('daxem', 'Trước đây đã xem tử vi chưa', ['Chưa', 'Vài lần', 'Tự tìm hiểu nhiều']);
+text('sao_menh', 'Nếu biết, cung Mệnh của mình có sao gì?', false);
+tick('muonluan', 'Muốn luận kỹ mảng nào', ['Công việc', 'Hôn nhân', 'Tiền bạc', 'Con cái', 'Nhà đất', 'Khác']);
+
+var loi = el('div'); loi.id = 'loi'; var gui = el('button', '', 'Gửi'); gui.id = 'gui'; gui.type = 'button';
+m.appendChild(loi); m.appendChild(gui);
+gui.onclick = function () {
+  var d = {}, k; for (k in D) d[k] = D[k]();
+  if (d.chacgio !== 'Chưa chắc chắn') d.khoanggio = '';
+  if (vc.hidden) { d.honnhan_moc = []; d.vochong = []; d.tinhcam = ''; }
+  var thieu = BB.filter(function (b) { return !d[b.id]; });
+  if (thieu.length) { loi.textContent = 'Còn thiếu: ' + thieu.map(function (b) { return b.name; }).join(', '); thieu[0].c.scrollIntoView({ behavior: 'smooth' }); return; }
+  gui.disabled = true; loi.textContent = 'Đang gửi...';
+  var hong = function (e) { gui.disabled = false; loi.textContent = 'Chưa gửi được: ' + e.message; };
+  fetch('https://script.google.com/macros/s/AKfycbx9TzyS0jRY-OXKB-jk2_CIzIs7DU0dzmJPVRD_8PMiOxLTPC2GPeqp0dO8wraOaB5y/exec', { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d) })
+    .then(function (r) { return r.json(); })
+    .then(function (x) {
+      if (!x.ok) throw new Error(x.loi);
+      m.textContent = ''; var c = card(); c.appendChild(el('h1', '', 'Đã nhận')); c.appendChild(el('div', '', 'Cảm ơn anh/chị đã tham gia.')); window.scrollTo(0, 0);
+    }).catch(hong);
+};
+</script></body></html>
